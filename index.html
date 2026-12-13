@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр: Pronoms personnels & possessifs</title>
+<style>
+  :root {
+    --bg-main: #e8f5e9;
+    --bg-card: #ffffff;
+    --bg-dialogue: #f1f8e9;
+    --text-main: #1b5e20;
+    --text-muted: #4caf50;
+    --text-dark: #2e7d32;
+    --line: #c8e6c9;
+    --primary: #388e3c;
+    --primary-hover: #2e7d32;
+    --success: #43a047;
+    --warn: #f57c00;
+    --input-bg: #f9fbe7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(232, 245, 233, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--line);
+    padding: 16px 20px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    color: var(--text-dark);
+    letter-spacing: -0.02em;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  select, button, input[type="text"] { font: inherit; }
+  select {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-weight: 600;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--text-main);
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.15s ease;
+    font-weight: 600;
+  }
+  .btn:hover { background: #f1f8e9; }
+  .btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--primary-hover); }
+  .btn.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .btn.success:hover { filter: brightness(0.9); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  #progress {
+    margin-left: auto;
+    font-weight: 700;
+    color: var(--text-dark);
+    background: #fff;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 6px rgba(46, 125, 50, 0.05);
+    transition: 0.2s;
+  }
+  .card.correct {
+    border-color: var(--success);
+    background: linear-gradient(180deg, #ffffff, #e8f5e9);
+  }
+  .section-header {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+    border-bottom: 2px solid var(--line);
+    padding-bottom: 6px;
+  }
+  .instruction {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-style: italic;
+    background: #f1f8e9;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 4px solid var(--text-muted);
+  }
+  .item {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .prompt {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text-dark);
+  }
+  textarea {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    color: var(--text-main);
+    background: var(--input-bg);
+  }
+  textarea:focus, .dialogue-input:focus {
+    outline: 2px solid var(--primary);
+    border-color: var(--primary);
+    background: #fff;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .feedback {
+    margin-top: 10px;
+    font-size: 14px;
+    min-height: 20px;
+  }
+  .feedback.ok { color: var(--success); font-weight: 700; }
+  .feedback.warn { color: var(--warn); font-weight: 600; }
+  .answer-box {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f1f8e9;
+    border: 1px dashed var(--primary);
+    color: var(--text-dark);
+    font-size: 15px;
+  }
+  [hidden] { display: none !important; }
+  
+  /* Стили для диалогов */
+  .dialogue-container {
+    background: var(--bg-dialogue);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--line);
+  }
+  .dialogue-line {
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 16px;
+  }
+  .dialogue-line:last-child { margin-bottom: 0; }
+  .speaker {
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 80px;
+  }
+  .dialogue-text {
+    flex: 1;
+    min-width: 200px;
+  }
+  .dialogue-input {
+    display: inline-block;
+    width: 80px;
+    padding: 2px 6px;
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    background: #fff;
+    text-align: center;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text-dark);
+    font-weight: 600;
+  }
+  .dialogue-input.long {
+    width: 120px;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 12px; }
+    h1 { font-size: 18px; }
+    main { padding: 12px; }
+    #progress { margin-left: 0; width: 100%; text-align: center; }
+    .speaker { min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Тренажёр: Pronoms personnels & possessifs</h1>
+  <div class="toolbar">
+    <select id="sectionFilter" aria-label="Фильтр по разделам">
+      <option value="all">Все упражнения</option>
+    </select>
+    <button class="btn" id="resetBtn" type="button">Сбросить прогресс</button>
+    <span id="progress">Засчитано: 0 / 0</span>
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+const STORAGE_KEY = "pronoms_trainer_v2";
+
+const exercisesData = [
+  // --- EXERCICE 1 ---
+  {
+    id: "ex1",
+    title: "EXERCICE 1. Составьте предложения по модели. Поставьте в отрицательной форме.",
+    instruction: "Напишите утвердительное и отрицательное предложение через точку. Пример: Je te le demande. Je ne te le demande pas.",
+    items: [
+      { id: "e1_1", prompt: "Modèle 1: (demander) → Je te le...", answer: "Je te le demande. Je ne te le demande pas." },
+      { id: "e1_2", prompt: "Modèle 2: (raconter) → Je vous la...", answer: "Je vous la raconte. Je ne vous la raconte pas." },
+      { id: "e1_3", prompt: "Modèle 3: (servir) → Tu me les...", answer: "Tu me les sers. Tu ne me les sers pas." },
+      { id: "e1_4", prompt: "Modèle 4: (annoncer) → Il nous l'...", answer: "Il nous l'annonce. Il ne nous l'annonce pas." },
+      { id: "e1_5", prompt: "Modèle 5: (permettre) → Ils se le...", answer: "Ils se le permettent. Ils ne se le permettent pas." },
+      { id: "e1_6", prompt: "Modèle 6: (cacher) → Nous le lui...", answer: "Nous le lui cachons. Nous ne le lui cachons pas." },
+      { id: "e1_7", prompt: "Modèle 7: (vendre) → Vous la leur...", answer: "Vous la leur vendez. Vous ne la leur vendez pas." },
+      { id: "e1_8", prompt: "Modèle 8: (corriger) → Je les lui...", answer: "Je les lui corrige. Je ne les lui corrige pas." }
+    ]
+  },
+  // --- EXERCICE 2 ---
+  {
+    id: "ex2",
+    title: "EXERCICE 2. Замените дополнение местоимением и поставьте глагол в passé composé.",
+    instruction: "Напишите только итоговое предложение в passé composé. Пример: Je te les ai rendues.",
+    items: [
+      { id: "e2_1", prompt: "1. Je te rends tes notes.", answer: "Je te les ai rendues." },
+      { id: "e2_2", prompt: "2. Je t'apporte ton livre.", answer: "Je te l'ai apporté." },
+      { id: "e2_3", prompt: "3. Tu me sers le café.", answer: "Tu me l'as servi." },
+      { id: "e2_4", prompt: "4. Tu me prêtes ta voiture.", answer: "Tu me l'as prêtée." },
+      { id: "e2_5", prompt: "5. Il nous dicte la phrase.", answer: "Il nous l'a dictée." },
+      { id: "e2_6", prompt: "6. Il nous explique nos fautes.", answer: "Il nous les a expliquées." },
+      { id: "e2_7", prompt: "7. Elle vous organise ce voyage.", answer: "Elle vous l'a organisé." },
+      { id: "e2_8", prompt: "8. Elle vous programme ces rendez-vous.", answer: "Elle vous les a programmés." },
+      { id: "e2_9", prompt: "9. Tu lui donnes mon adresse.", answer: "Tu la lui as donnée." },
+      { id: "e2_10", prompt: "10. Je lui retiens cette table.", answer: "Je la lui ai retenue." },
+      { id: "e2_11", prompt: "11. Nous leur réservons cette chambre.", answer: "Nous la leur avons réservée." },
+      { id: "e2_12", prompt: "12. Vous lui réservez cette place.", answer: "Vous la lui avez réservée." },
+      { id: "e2_13", prompt: "13. Il leur expose ses projets.", answer: "Il les leur a exposés." },
+      { id: "e2_14", prompt: "14. Elle lui exprime sa joie.", answer: "Elle la lui a exprimée." }
+    ]
+  },
+  // --- EXERCICE 3 ---
+  {
+    id: "ex3",
+    title: "EXERCICE 3. Замените дополнение местоимением и поставьте глагол в passé composé и в passé immédiat.",
+    instruction: "Напишите два предложения через точку: 1) passé composé, 2) passé immédiat. Пример: Je la lui ai demandée. Je viens de la lui demander.",
+    items: [
+      { id: "e3_1", prompt: "1. J'achète ce bouquet à la fleuriste.", answer: "Je le lui ai acheté. Je viens de le lui acheter." },
+      { id: "e3_2", prompt: "2. Tu prêtes ta voiture à ton copain.", answer: "Tu la lui as prêtée. Tu viens de la lui prêter." },
+      { id: "e3_3", prompt: "3. Elle emprunte cette somme à sa sœur.", answer: "Elle la lui a empruntée. Elle vient de la lui emprunter." },
+      { id: "e3_4", prompt: "4. Il rend les dettes à ses créanciers.", answer: "Il les leur a rendues. Il vient de les leur rendre." },
+      { id: "e3_5", prompt: "5. Nous offrons ce cadeau à notre collègue.", answer: "Nous le lui avons offert. Nous venons de le lui offrir." },
+      { id: "e3_6", prompt: "6. Vous réservez ces billets à vos clients.", answer: "Vous les leur avez réservés. Vous venez de les leur réserver." },
+      { id: "e3_7", prompt: "7. Elles demandent ce service à leurs amis.", answer: "Elles le leur ont demandé. Elles viennent de le leur demander." },
+      { id: "e3_8", prompt: "8. Ils offrent ce voyage à leurs enfants.", answer: "Ils le leur ont offert. Ils viennent de le leur offrir." }
+    ]
+  },
+  // --- EXERCICE 4 ---
+  {
+    id: "ex4",
+    title: "EXERCICE 4. Ответьте на вопросы по модели.",
+    instruction: "Модель: Pourriez-vous me réserver cette chambre ? – D'accord, je vous la réserve.",
+    items: [
+      { id: "e4_1", prompt: "1. Pourriez-vous me prêter votre portable ?", answer: "D'accord, je vous le prête." },
+      { id: "e4_2", prompt: "2. Peux-tu m'acheter ces boucles d'oreille ?", answer: "D'accord, je te les achète." },
+      { id: "e4_3", prompt: "3. Pourrions-nous nous permettre cette croisière ?", answer: "D'accord, nous nous la permettons." },
+      { id: "e4_4", prompt: "4. Seriez-vous aimable de m'épeler votre nom ?", answer: "D'accord, je vous l'épelle." },
+      { id: "e4_5", prompt: "5. Veux-tu nous présenter ton nouvel ami ?", answer: "D'accord, je vous le présente." },
+      { id: "e4_6", prompt: "6. Pourras-tu me prêter ta voiture ?", answer: "D'accord, je te la prête." },
+      { id: "e4_7", prompt: "7. Tu me rends mes notes demain, s'il te plaît ?", answer: "D'accord, je te les rends demain." },
+      { id: "e4_8", prompt: "8. Alors, tu nous annonces enfin ta décision ?", answer: "D'accord, je vous l'annonce." },
+      { id: "e4_9", prompt: "9. Est-ce que vous défendez aux enfants de jouer dans la rue ?", answer: "Oui, je le leur défends." },
+      { id: "e4_10", prompt: "10. Est-ce que vous permettrez à votre fille de prendre votre voiture ?", answer: "Oui, je le lui permettrai." },
+      { id: "e4_11", prompt: "11. As-tu dis à Corinne d'acheter du pain ?", answer: "Oui, je le lui ai dit." },
+      { id: "e4_12", prompt: "12. Avez-vous demandé à votre chef de vous accorder une semaine de vacances ?", answer: "Oui, je le lui ai demandé." }
+    ]
+  },
+  // --- EXERCICE 5 ---
+  {
+    id: "ex5",
+    title: "EXERCICE 5. A. Поставьте в отрицательной форме. B. Выполните трансформации по моделям.",
+    instruction: "Напишите только итоговый вариант. Для части А — отрицание, для части В — конструкция с 'Il faut'.",
+    items: [
+      { id: "e5_1", prompt: "A1. Demande-le-lui !", answer: "Ne le lui demande pas !" },
+      { id: "e5_2", prompt: "A2. Explique-la-leur !", answer: "Ne la leur explique pas !" },
+      { id: "e5_3", prompt: "A3. Lisez-les-lui !", answer: "Ne les lui lisez pas !" },
+      { id: "e5_4", prompt: "A4. Achetez-les-leur !", answer: "Ne les leur achetez pas !" },
+      { id: "e5_5", prompt: "A5. Annoncez-la-leur !", answer: "Ne la leur annoncez pas !" },
+      { id: "e5_6", prompt: "A6. Écrivez-la-lui !", answer: "Ne la lui écrivez pas !" },
+      { id: "e5_7", prompt: "A7. Rendez-la-moi !", answer: "Ne me la rendez pas !" },
+      { id: "e5_8", prompt: "A8. Apportez-le-nous !", answer: "Ne nous l'apportez pas !" },
+      { id: "e5_9", prompt: "A9. Réservez-les-nous !", answer: "Ne nous les réservez pas !" },
+      { id: "e5_10", prompt: "A10. Achète-les-moi !", answer: "Ne me les achète pas !" },
+      { id: "e5_11", prompt: "A11. Répète-le-moi !", answer: "Ne me le répète pas !" },
+      { id: "e5_12", prompt: "A12. Raconte-la-nous !", answer: "Ne nous la raconte pas !" },
+      { id: "e5_13", prompt: "A13. Prêtez-la-moi !", answer: "Ne me la prêtez pas !" },
+      { id: "e5_14", prompt: "A14. Expliquez-les-nous !", answer: "Ne nous les expliquez pas !" },
+      { id: "e5_15", prompt: "B1. Donne-la-lui !", answer: "Il faut la lui donner." },
+      { id: "e5_16", prompt: "B2. Donne-la-moi !", answer: "Il faut me la donner." }
+    ]
+  },
+  // --- EXERCICE 6 ---
+  {
+    id: "ex6",
+    title: "EXERCICE 6. Выполните трансформации по модели.",
+    instruction: "Модель: Je voudrais que tu me prêtes ce livre. → Prête-le-moi !",
+    items: [
+      { id: "e6_1", prompt: "1. Nous voudrions que vous nous réserviez cette chambre.", answer: "Réservez-la-nous !" },
+      { id: "e6_2", prompt: "2. J'aimerais que tu m'offres cette croisière.", answer: "Offre-la-moi !" },
+      { id: "e6_3", prompt: "3. Il faut que tu lui annonces ta décision.", answer: "Annonce-la-lui !" },
+      { id: "e6_4", prompt: "4. Il est temps que vous leur présentiez votre fiancée.", answer: "Présentez-la-leur !" },
+      { id: "e6_5", prompt: "5. Tu ferais mieux de lui envoyer cette lettre.", answer: "Envoie-la-lui !" },
+      { id: "e6_6", prompt: "6. Vous feriez mieux de nous dire la vérité.", answer: "Dites-la-nous !" },
+      { id: "e6_7", prompt: "7. Il faut que tu m'expliques ton refus.", answer: "Explique-le-moi !" },
+      { id: "e6_8", prompt: "8. Il faudrait que vous lui cachiez cette nouvelle.", answer: "Cachez-la-lui !" }
+    ]
+  },
+  // --- EXERCICE 7 ---
+  {
+    id: "ex7",
+    title: "EXERCICE 7. Переведите.",
+    instruction: "Переведите предложения на французский язык.",
+    items: [
+      { id: "e7_1", prompt: "Я тебе их посылаю.", answer: "Je te les envoie." },
+      { id: "e7_2", prompt: "Он вам их покажет.", answer: "Il vous les montrera." },
+      { id: "e7_3", prompt: "Он вам это обещал.", answer: "Il vous l'a promis." },
+      { id: "e7_4", prompt: "Врач мне это рекомендовал.", answer: "Le médecin me l'a recommandé." },
+      { id: "e7_5", prompt: "Я ему это объяснил.", answer: "Je le lui ai expliqué." },
+      { id: "e7_6", prompt: "Нужно ему это сообщить.", answer: "Il faut le lui annoncer." },
+      { id: "e7_7", prompt: "Он должен вам это запретить.", answer: "Il doit vous l'interdire." },
+      { id: "e7_8", prompt: "Я их тебе не дам взаймы.", answer: "Je ne te les prêterai pas." },
+      { id: "e7_9", prompt: "Мой муж мне их не подарит.", answer: "Mon mari ne me les offrira pas." },
+      { id: "e7_10", prompt: "Мы ему это не купили.", answer: "Nous ne le lui avons pas acheté." },
+      { id: "e7_11", prompt: "Дай мне это!", answer: "Donne-le-moi !" },
+      { id: "e7_12", prompt: "Обещайте мне это!", answer: "Promettez-le-moi !" },
+      { id: "e7_13", prompt: "Пошлите их ему!", answer: "Envoyez-les-lui !" },
+      { id: "e7_14", prompt: "Скажи ему это!", answer: "Dis-le-lui !" },
+      { id: "e7_15", prompt: "Подари их мне!", answer: "Offre-les-moi !" },
+      { id: "e7_16", prompt: "Не показывайте мне это!", answer: "Ne me le montrez pas !" }
+    ]
+  },
+  // --- EXERCICE 8 ---
+  {
+    id: "ex8",
+    title: "EXERCICE 8. Переведите.",
+    instruction: "Переведите предложения на французский язык.",
+    items: [
+      { id: "e8_1", prompt: "Я хотел бы предложить всем школьникам это путешествие.", answer: "Je voudrais proposer ce voyage à tous les écoliers." },
+      { id: "e8_2", prompt: "Я предложил бы им его, если бы мог.", answer: "Je le leur proposerais si je pouvais." },
+      { id: "e8_3", prompt: "Наше туристическое агентство предлагает своим клиентам путешествия в экзотические страны.", answer: "Notre agence de voyages propose des voyages dans des pays exotiques à ses clients." },
+      { id: "e8_4", prompt: "В этом месяце мы предлагаем их вам со скидкой.", answer: "Ce mois-ci, nous vous les proposons avec une réduction." },
+      { id: "e8_5", prompt: "Стюардесса принесла поднос с обедом и подала его мне.", answer: "L'hôtesse de l'air a apporté un plateau-repas et me l'a servi." },
+      { id: "e8_6", prompt: "Врач достал таблетки и протянул их мне.", answer: "Le médecin a sorti des comprimés et me les a tendus." },
+      { id: "e8_7", prompt: "Начальник не спрашивал моего мнения. Он никогда его у меня не спрашивает.", answer: "Le chef ne m'a pas demandé mon avis. Il ne me le demande jamais." },
+      { id: "e8_8", prompt: "Служащий гостиницы выписал счет и вручил его нам.", answer: "L'employé de l'hôtel a établi la note et nous l'a remise." },
+      { id: "e8_9", prompt: "Моя сестра не пойдёт на дискотеку, мама ей этого не разрешает.", answer: "Ma sœur n'ira pas à la discothèque, maman ne le lui permet pas." },
+      { id: "e8_10", prompt: "У вас есть место около окна? Забронируйте мне его, пожалуйста!", answer: "Avez-vous une place près de la fenêtre ? Réservez-la-moi, s'il vous plaît !" }
+    ]
+  },
+  // --- EXERCICE 9 ---
+  {
+    id: "ex9",
+    title: "EXERCICE 9. Замените дополнения соответствующими местоимениями.",
+    instruction: "Модель: Elle sert du thé aux invités. → Elle leur en sert.",
+    items: [
+      { id: "e9_1", prompt: "1. J'achète du fromage à madame Dubois.", answer: "Je lui en achète." },
+      { id: "e9_2", prompt: "2. Elle apporte du lait aux enfants.", answer: "Elle leur en apporte." },
+      { id: "e9_3", prompt: "3. Vous servez de la bière aux clients.", answer: "Vous leur en servez." },
+      { id: "e9_4", prompt: "4. Vous ne servez pas de bière aux moins de 18 ans.", answer: "Vous ne leur en servez pas." },
+      { id: "e9_5", prompt: "5. Tu prêtes de l'argent à ton copain.", answer: "Tu lui en prêtes." },
+      { id: "e9_6", prompt: "6. Tu ne prêtes jamais d'argent aux inconnus.", answer: "Tu ne leur en prêtes jamais." },
+      { id: "e9_7", prompt: "7. Nous envoyons beaucoup de courriels à nos collègues.", answer: "Nous leur en envoyons beaucoup." },
+      { id: "e9_8", prompt: "8. Ils ne posent pas beaucoup de questions à leur chef.", answer: "Ils ne lui en posent pas beaucoup." },
+      { id: "e9_9", prompt: "9. Elle fait des remarques à ses filles.", answer: "Elle leur en fait." },
+      { id: "e9_10", prompt: "10. Je ne fais pas de café à mon chef.", answer: "Je ne lui en fais pas." },
+      { id: "e9_11", prompt: "11. Il raconte une histoire à son fils.", answer: "Il lui en raconte une." },
+      { id: "e9_12", prompt: "12. Elle donne un bonbon à la petite.", answer: "Elle lui en donne un." },
+      { id: "e9_13", prompt: "13. Tu n'offres jamais de fleurs à ta femme.", answer: "Tu ne lui en offres jamais." },
+      { id: "e9_14", prompt: "14. Je ne donne aucun de ces disques à mon frère.", answer: "Je ne lui en donne aucun." }
+    ]
+  },
+  // --- EXERCICE 10 (ДИАЛОГ) ---
+  {
+    id: "ex10",
+    title: "EXERCICE 10. Вставьте соответствующие местоимения.",
+    instruction: "Le directeur d'un journal parle à un envoyé spécial. Заполните пропуски.",
+    type: "dialogue",
+    lines: [
+      { speaker: "Directeur", text: "Vous partez en mission à Strasbourg. Vous y emmenez votre famille ?" },
+      { speaker: "Envoyé", text: "Oui, je [____] emmène.", answers: ["l'y"] },
+      { speaker: "Directeur", text: "Très bien, très bien, emmenez-[____] !", answers: ["l'y"] },
+      { speaker: "Directeur", text: "Vous avez annoncé la nouvelle à votre femme ?" },
+      { speaker: "Envoyé", text: "Oui, je [____] ai déjà annoncée !", answers: ["la lui"] },
+      { speaker: "Directeur", text: "Vous avez parlé à vos parents de votre départ ? Il faut [____] parler ! Parlez-[____] !", answers: ["leur en", "leur en"] },
+      { speaker: "Envoyé", text: "Oui, je [____] parlerai demain.", answers: ["leur en"] },
+      { speaker: "Directeur", text: "Je crois que vous pourrez [____] inviter en vacances de Noël. Invitez-[____] !", answers: ["les y", "les y"] },
+      { speaker: "Envoyé", text: "Bonne idée ! Je [____] inviterai certainement !", answers: ["les y"] },
+      { speaker: "Directeur", text: "Vous nous enverrez des dépêches tous les jours. Vous [____] enverrez dans la matinée.", answers: ["nous en"] },
+      { speaker: "Envoyé", text: "Oui, Monsieur, je vais [____] envoyer dans la matinée.", answers: ["vous en"] },
+      { speaker: "Directeur", text: "Je vous souhaite donc un très bon séjour à Strasbourg. C'est une ville agréable, vous vous y habituerez très vite." },
+      { speaker: "Envoyé", text: "Merci, monsieur. Je suis sûr que je [____] habituerai parfaitement.", answers: ["m'y"] }
+    ]
+  },
+  // --- EXERCICE 11 (ДИАЛОГ) ---
+  {
+    id: "ex11",
+    title: "EXERCICE 11. Закончите предложения, употребив два местоимения-дополнения.",
+    instruction: "Une secrétaire parle à son chef. Заполните пропуски.",
+    type: "dialogue",
+    lines: [
+      { speaker: "Secrétaire", text: "Je mets les dossiers au placard ?" },
+      { speaker: "Chef", text: "OK, vous pouvez [____].", answers: ["les y mettre"] },
+      { speaker: "Secrétaire", text: "Je prends le courrier à l'accueil ?" },
+      { speaker: "Chef", text: "Oui, vous devez [____].", answers: ["le prendre"] },
+      { speaker: "Secrétaire", text: "J'accompagne le vice-directeur à l'aéroport ?" },
+      { speaker: "Chef", text: "Tout à fait, il faut que vous [____].", answers: ["l'y accompagniez"] },
+      { speaker: "Secrétaire", text: "J'envoie toutes ces invitations à nos clients ?" },
+      { speaker: "Chef", text: "Oui, vous seriez gentille de [____].", answers: ["les leur envoyer"] },
+      { speaker: "Secrétaire", text: "Je parle aux employés de votre décision ?" },
+      { speaker: "Chef", text: "D'accord, parlez-[____].", answers: ["leur en"] },
+      { speaker: "Secrétaire", text: "Je m'occupe des négociations avec nos concurrents ?" },
+      { speaker: "Chef", text: "Je serais heureux si vous [____].", answers: ["vous en occupiez"] },
+      { speaker: "Secrétaire", text: "Je vous sers du café ?" },
+      { speaker: "Chef", text: "S'il vous plaît, servez-[____].", answers: ["m'en"] },
+      { speaker: "Secrétaire", text: "Je vous mets du sucre ?" },
+      { speaker: "Chef", text: "Non, ne [____] pas ! Je suis au régime.", answers: ["m'en mettez"] }
+    ]
+  },
+  // --- EXERCICE 12 ---
+  {
+    id: "ex12",
+    title: "EXERCICE 12. Переведите.",
+    instruction: "Переведите предложения на французский язык.",
+    items: [
+      { id: "e12_1", prompt: "1. Поставь книгу в шкаф и никогда ее оттуда не вынимай!", answer: "Mets le livre dans l'armoire et ne l'en retire jamais !" },
+      { id: "e12_2", prompt: "2. Жером хочет пойти в зоопарк. Ты можешь его туда отвести?", answer: "Jérôme veut aller au zoo. Tu peux l'y emmener ?" },
+      { id: "e12_3", prompt: "3. У вас есть аспирин? Принесите мне его скорее!", answer: "Avez-vous de l'aspirine ? Apportez-m'en vite !" },
+      { id: "e12_4", prompt: "4. Это интересная проблема, займитесь ею!", answer: "C'est un problème intéressant, occupez-vous-en !" },
+      { id: "e12_5", prompt: "5. Ох уж эта поездка! И не говорите мне о ней!", answer: "Ah, ce voyage ! Ne m'en parlez pas !" },
+      { id: "e12_6", prompt: "6. Можно поставить машину перед твоим гаражом? - Конечно, ты можешь ее там поставить.", answer: "Peut-on garer la voiture devant ton garage ? - Bien sûr, tu peux l'y garer." },
+      { id: "e12_7", prompt: "7. Положить тебе сахар в чай? - Нет, не клади, я пью чай без сахара.", answer: "Je te mets du sucre dans le thé ? - Non, ne m'en mets pas, je bois mon thé sans sucre." },
+      { id: "e12_8", prompt: "8. Очень вкусный салат, берите, не стесняйтесь.", answer: "C'est une salade très bonne, servez-vous, ne vous gênez pas." },
+      { id: "e12_9", prompt: "9. Вы на дискотеку? Желаю вам хорошо там повеселиться.", answer: "Vous allez à la discothèque ? Je vous souhaite de bien vous y amuser." },
+      { id: "e12_10", prompt: "10. Бабушке надо сходить в поликлинику, будь добр, сходи туда с ней.", answer: "Grand-mère doit aller à la polyclinique, sois gentil, vas-y avec elle." },
+      { id: "e12_11", prompt: "11. Его жена так любит цветы, а её муж никогда ей их не дарит.", answer: "Sa femme aime tellement les fleurs, mais son mari ne lui en offre jamais." },
+      { id: "e12_12", prompt: "12. На мой взгляд, это серьёзная газета, я недавно на неё подписался.", answer: "À mon avis, c'est un journal sérieux, je m'y suis abonné récemment." }
+    ]
+  },
+  // --- EXERCICE 13 (ДИАЛОГ) ---
+  {
+    id: "ex13",
+    title: "EXERCISE 13. Вставьте соответствующие местоимения.",
+    instruction: "D'après F. Dorin. Les vendanges tardives. Заполните пропуски в диалоге.",
+    type: "dialogue",
+    lines: [
+      { speaker: "Romain", text: "Allô, maman ?" },
+      { speaker: "Maman", text: "Ah ! c'est toi, Romain ?" },
+      { speaker: "Romain", text: "Je [____] dérange ?", answers: ["te"] },
+      { speaker: "Maman", text: "Hélas non ! Je reviens d'une fête du livre où..." },
+      { speaker: "Romain", text: "Ah ! Heureusement que tu [____] parles ! J'allais oublier : ça y est ! Je [____] ai reçu, ton bouquin !", answers: ["m'en", "l'"] },
+      { speaker: "Maman", text: "Ah bon !" },
+      { speaker: "Romain", text: "Je n'ai pas encore eu le temps de [____] lire !", answers: ["le"] },
+      { speaker: "Maman", text: "Ah!" },
+      { speaker: "Romain", text: "Popeye [____] a piqué ! Il [____] a beaucoup plu.", answers: ["l'", "lui"] },
+      { speaker: "Maman", text: "Qui est Popeye ?" },
+      { speaker: "Romain", text: "Mon copain." },
+      { speaker: "Maman", text: "Tu [____] as tellement [parlé] !", answers: ["m'en"] },
+      { speaker: "Romain", text: "Le marin-rêveur qui a laissé une jambe dans la gueule d'un requin." },
+      { speaker: "Maman", text: "Ah ! Monsieur Mathurin-Marie de Malicorne ?" },
+      { speaker: "Romain", text: "Si tu veux, mais nous ici, on [____] appelle Popeye.", answers: ["l'"] },
+      { speaker: "Maman", text: "Dommage ! C'est un si beau nom, Mathurin-Marie de Malicorne ! Un nom de pirate ou de héros romantique." },
+      { speaker: "Romain", text: "Justement... Je ne sais pas si tu te rappelles, il [____] a dit qu'à ton dernier séjour ici, à Saint-Martin, le soir de Noël sur la plage, tu as chanté une chanson aux enfants, pour [____] calmer.", answers: ["m'", "les"] },
+      { speaker: "Maman", text: "Oh oui ! Je me rappelle ! Cette chanson commence par : « Entre l'amour et l'amitié, la grande route et les sentiers... » Elle est d'Edward. Edward [____] a offerte en cadeau d'adieu. Il ne [____] a jamais montrée à personne. Il voulait qu'elle soit pour [____] seule. Je [____] chante souvent, mais jamais devant personne sauf ce soir-là... Et Monsieur de Malicorne a surpris ce moment d'intimité sans [____] vouloir. Alors je comprends que par discrétion, il n'a pas osé [____] parler de cette chanson, mais qu'il [____] a beaucoup aimée et qu'après la lecture de mon livre il souhaitait que je [____] envoie.", answers: ["me l'", "l'", "moi", "la", "le", "m'en", "l'", "la lui"] },
+      { speaker: "Romain", text: "Pour [____] chanter ?", answers: ["la"] },
+      { speaker: "Maman", text: "Oh ! Non ! Dans sa boîte il faut un répertoire plus « touristique » ! C'est uniquement pour son usage personnel." },
+      { speaker: "Romain", text: "Dans ce cas, je vais essayer de [____] retrouver dans des paperasses et je [____] enverrai.", answers: ["la", "te l'"] },
+      { speaker: "Maman", text: "Non ! Envoie-[____]-[____] directement, à son adresse : « Chez Circé ».", answers: ["la", "lui"] }
+    ]
+  },
+  // --- EXERCICE 14 ---
+  {
+    id: "ex14",
+    title: "EXERCICE 14. Вставьте необходимые местоимения (с предлогом или без предлога).",
+    instruction: "Напишите только пропущенные местоимения. Если их несколько, пишите через запятую.",
+    items: [
+      { id: "e14_1", prompt: "1. Ma mère et moi, nous sommes des complices, elle est vraiment très proche [____], elle comprend mes joies et mes peines et elle [____] partage toujours. Elle est toujours là quand j'ai besoin [____].", answer: "de moi, les, d'elle" },
+      { id: "e14_2", prompt: "2. Je n'ai pas eu mon argent de poche ! Mais ma sœur, mes parents ne [____] privent jamais ! Je ne sais comment elle fait pour toujours bien s'entendre [____] !", answer: "la, avec eux" },
+      { id: "e14_3", prompt: "3. La plupart des adolescents aiment leurs parents et jugent très bonnes les relations [____].", answer: "avec eux" },
+      { id: "e14_4", prompt: "4. Ses parents vont [____] punir si elle ne [____] obéit pas.", answer: "la, leur" },
+      { id: "e14_5", prompt: "5. Si tu ne suis pas le conseil de ta mère, cela va [____] faire de la peine !", answer: "lui" },
+      { id: "e14_6", prompt: "6. En élevant leurs enfants, les parents veulent [____] transmettre leurs propres valeurs et leur façon de vivre.", answer: "leur" },
+      { id: "e14_7", prompt: "7. Tu devrais avoir plus de respect pour ton père ! Tu [____] contredis sans cesse, tu ne veux jamais [____] céder en rien !", answer: "le, lui" },
+      { id: "e14_8", prompt: "8. Vos enfants sont trop jeunes, vous ne devriez pas [____] autoriser à partir seuls en vacances.", answer: "les" },
+      { id: "e14_9", prompt: "9. Elle ne peut pas emprunter la voiture de ses parents sans [____] être autorisée.", answer: "en" },
+      { id: "e14_10", prompt: "10. Si vous permettez tout à vos enfants, vous finirez par [____] gâter. Mais en même temps, [____] interdire trop de choses n'est pas non plus raisonnable.", answer: "les, leur" },
+      { id: "e14_11", prompt: "11. Parfois ses parents le grondent s'il ne [____] obéit pas. Mais ils essayent de ne jamais [____] vexer.", answer: "leur, le" },
+      { id: "e14_12", prompt: "12. Normalement, les filles sont proches de leur mère, elles ont de la complicité [____].", answer: "avec elle" }
+    ]
+  },
+  // --- EXERCICE 15 ---
+  {
+    id: "ex15",
+    title: "EXERCICE 15. Вставьте необходимые местоимения (с предлогом или без предлога).",
+    instruction: "Напишите только пропущенные местоимения. Если их несколько, пишите через запятую.",
+    items: [
+      { id: "e15_1", prompt: "1. Après une longue séparation, il va retrouver ses enfants. Il va s'accrocher [____] et ils vont s'accrocher [____].", answer: "à eux, à lui" },
+      { id: "e15_2", prompt: "2. Bien sûr que je tiens [____], pour moi ce ne sont plus que des élèves, ce sont mes amis.", answer: "à eux" },
+      { id: "e15_3", prompt: "3. Si maître Fleurt arrive, occupez-vous [____]. - Maître Fleurt ? - J'ai besoin [____] pour des placements. Valentine, sois douce avec [____].", answer: "de lui, de lui, lui" },
+      { id: "e15_4", prompt: "4. Il y a des enfants qui traversent la rue. Fais attention [____] ! Laissez-[____] passer !", answer: "à eux, les" },
+      { id: "e15_5", prompt: "5. Pourquoi ta sœur se moque-t-elle toujours [____] ? - Ne fais pas attention [____].", answer: "de toi, à elle" },
+      { id: "e15_6", prompt: "6. Tu peux me rendre service ? Fais mon portrait. Décris-[____]. Si tu devais parler de [____] à quelqu'un, qu'est-ce que tu dirais ?", answer: "moi, moi" },
+      { id: "e15_7", prompt: "7. Elle a disparu. Je ne [____] reverrai jamais, peut-être. Mais penser [____], [____] parler, ça me soulage, ça [____] donne l'espérance.", answer: "la, à elle, lui, me" },
+      { id: "e15_8", prompt: "8. La jeune femme arrangeait la vitrine. Jonathan [____] donna quelques indications mais elle ne [____] tint pas vraiment compte.", answer: "lui, en" },
+      { id: "e15_9", prompt: "9. La vie est comme un arc-en-ciel : il faut de la pluie et du soleil pour [____] voir les couleurs.", answer: "y" },
+      { id: "e15_10", prompt: "10. Elle ne t'a pas menti : seulement, elle [____] a caché ce qui [____] était arrivé. – C'est pareil.", answer: "t'a, lui" },
+      { id: "e15_11", prompt: "11. Patrick n'a pas changé. C'est moi qui ai appris à [____] aimer, [____] parler, [____] accepter tel qu'il était sans constamment [____] reprocher telles ou telles imperfections.", answer: "l', lui, l', lui" },
+      { id: "e15_12", prompt: "12. L'amour partagé existe-t-il vraiment ? Qu'[____] pensez-vous ?", answer: "en" },
+      { id: "e15_13", prompt: "13. Elle lui a déclaré qu'elle [____] aimait un autre et voulait divorcer avec [____].", answer: "en, lui" },
+      { id: "e15_14", prompt: "14. Croyez-vous aux rencontres amoureuses via Internet ? – Oui, j'[____] crois et je ne peux faire autrement car il y a autour de moi deux couples qui se sont formés grâce à Internet. Et ça fonctionne très bien entre [____].", answer: "y, eux" },
+      { id: "e15_15", prompt: "15. Nous nous installons sur les tribunes du court central. Un quart d'heure plus tard, Michel et Jérôme viennent [____] rejoindre. Sympas, ils ont apporté avec [____] une bouteille de Coca et quatre gobelets.", answer: "nous, eux" },
+      { id: "e15_16", prompt: "16. Cela faisait bientôt quarante ans qu'il peignait toujours la même scène. Pourtant il ne s'[____] ennuyait pas. Et il continuerait de [____] peindre tant que ses jambes [____] porteraient. Pour lui, chaque fois qu'il entrait dans ce parc, c'était comme s'il [____] découvrait...", answer: "en, la, le, la" }
+    ]
+  },
+  // --- ПРИТЯЖАТЕЛЬНЫЕ ПРИЛАГАТЕЛЬНЫЕ EX 1 ---
+  {
+    id: "poss1",
+    title: "EXERCISE 1. Поставьте во множественном числе.",
+    instruction: "Модель: Son frère est marié. → Ses frères sont mariés.",
+    items: [
+      { id: "p1_1", prompt: "1. Sa sœur aînée reste le soir avec lui.", answer: "Ses sœurs aînées restent le soir avec lui." },
+      { id: "p1_2", prompt: "2. Notre chat aime jouer avec un petit ballon.", answer: "Nos chats aiment jouer avec un petit ballon." },
+      { id: "p1_3", prompt: "3. Ma fille travaille chez L'Oréal.", answer: "Mes filles travaillent chez L'Oréal." },
+      { id: "p1_4", prompt: "4. Ton cousin part ce soir ?", answer: "Tes cousins partent ce soir ?" },
+      { id: "p1_5", prompt: "5. Sa robe est très élégante !", answer: "Ses robes sont très élégantes !" },
+      { id: "p1_6", prompt: "6. Leur fils ne travaille pas, il est étudiant.", answer: "Leurs fils ne travaillent pas, ils sont étudiants." },
+      { id: "p1_7", prompt: "7. Votre ami vient aussi ce soir ?", answer: "Vos amis viennent aussi ce soir ?" },
+      { id: "p1_8", prompt: "8. Son film a beaucoup de succès.", answer: "Ses films ont beaucoup de succès." },
+      { id: "p1_9", prompt: "9. Leur sœur est douce et attentive.", answer: "Leurs sœurs sont douces et attentives." },
+      { id: "p1_10", prompt: "10. Ta note en français est bonne, j'espère ?", answer: "Tes notes en français sont bonnes, j'espère ?" }
+    ]
+  },
+  // --- ПРИТЯЖАТЕЛЬНЫЕ EX 2 (ДИАЛОГ) ---
+  {
+    id: "poss2",
+    title: "EXERCISE 2. Составьте диалоги по модели.",
+    instruction: "Составьте диалог по образцу. Вводите только недостающие реплики в поля.",
+    type: "dialogue",
+    lines: [
+      { speaker: "Modèle 1", text: "C'est Michel. C'est sa voiture. – C'est ta voiture, Michel ? – Oui, c'est ma voiture." },
+      { speaker: "1", text: "Amélie, frère – C'est ton frère, Amélie ? – Oui, c'est [____].", answers: ["mon frère"] },
+      { speaker: "2", text: "Jacques, femme – C'est ta femme, Jacques ? – Oui, c'est [____].", answers: ["ma femme"] },
+      { speaker: "3", text: "Nicolas, casquette – C'est ta casquette, Nicolas ? – Oui, c'est [____].", answers: ["ma casquette"] },
+      { speaker: "4", text: "Marinette, livre – C'est ton livre, Marinette ? – Oui, c'est [____].", answers: ["mon livre"] },
+      { speaker: "5", text: "Jean, filles – Ce sont tes filles, Jean ? – Oui, ce sont [____].", answers: ["mes filles"] },
+      { speaker: "6", text: "Mireille, copains – Ce sont tes copains, Mireille ? – Oui, ce sont [____].", answers: ["mes copains"] },
+      { speaker: "7", text: "Anne, valises – Ce sont tes valises, Anne ? – Oui, ce sont [____].", answers: ["mes valises"] },
+      { speaker: "Modèle 2", text: "Ce sont Bernadette et Jacques. C'est leur fille. – C'est votre fille ? – Oui, c'est notre fille." },
+      { speaker: "1", text: "Anne et Michel, maison – C'est votre maison ? – Oui, c'est [____].", answers: ["notre maison"] },
+      { speaker: "2", text: "Anne et Michel, filles – Ce sont vos filles ? – Oui, ce sont [____].", answers: ["nos filles"] },
+      { speaker: "3", text: "Hélène et Nathalie, mère – C'est votre mère ? – Oui, c'est [____].", answers: ["notre mère"] },
+      { speaker: "4", text: "Hélène et Nathalie, collègues – Ce sont vos collègues ? – Oui, ce sont [____].", answers: ["nos collègues"] },
+      { speaker: "5", text: "Marc et Claude, patron – C'est votre patron ? – Oui, c'est [____].", answers: ["notre patron"] },
+      { speaker: "6", text: "Marc et Claude, bagages – Ce sont vos bagages ? – Oui, ce sont [____].", answers: ["nos bagages"] }
+    ]
+  }
+];
+
+// --- ФУНКЦИИ ЛОГИКИ ---
+let correctState = {};
+try {
+  correctState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+} catch (e) {
+  correctState = {};
+}
+
+const app = document.getElementById("app");
+const filter = document.getElementById("sectionFilter");
+const progressEl = document.getElementById("progress");
+const resetBtn = document.getElementById("resetBtn");
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(correctState));
+  } catch (e) {}
+}
+
+function normalize(str) {
+  return String(str)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[.,;:!?«»“”()\[\]{}]/g, " ")
+    .replace(/[-–—]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function updateProgress() {
+  const totalItems = exercisesData.reduce((acc, ex) => {
+    if (ex.type === "dialogue") return acc + ex.lines.filter(l => l.answers).length;
+    return acc + ex.items.length;
+  }, 0);
+
+  let doneItems = 0;
+  for (let key in correctState) {
+    if (correctState[key]) doneItems++;
+  }
+  progressEl.textContent = "Засчитано: " + doneItems + " / " + totalItems;
+}
+
+function markCorrect(id, cardElement, isDialogue = false) {
+  correctState[id] = true;
+  saveState();
+  updateProgress();
+  if (!isDialogue && cardElement) {
+    cardElement.classList.add("correct");
+  }
+}
+
+// Рендер стандартного блока
+function renderStandardItem(item, sectionId) {
+  const div = document.createElement("div");
+  div.className = "item";
+  div.id = `item-${item.id}`;
+
+  const prompt = document.createElement("div");
+  prompt.className = "prompt";
+  prompt.textContent = item.prompt;
+
+  const ta = document.createElement("textarea");
+  ta.placeholder = "Введите ответ...";
+  
+  if (correctState[item.id]) {
+    ta.disabled = true;
+    ta.value = item.answer;
+    div.classList.add("correct");
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const checkBtn = document.createElement("button");
+  checkBtn.className = "btn primary";
+  checkBtn.textContent = "Проверить";
+  checkBtn.onclick = () => {
+    if (normalize(ta.value) === normalize(item.answer)) {
+      feedback.textContent = "✅ Верно!";
+      feedback.className = "feedback ok";
+      markCorrect(item.id, div);
+      ta.disabled = true;
+      checkBtn.disabled = true;
+      selfBtn.disabled = true;
+      showBtn.disabled = true;
+    } else {
+      feedback.textContent = "⚠️ Не совпадает. Проверьте написание или нажмите «Засчитать», если ваш вариант верен.";
+      feedback.className = "feedback warn";
+    }
+  };
+
+  const showBtn = document.createElement("button");
+  showBtn.className = "btn";
+  showBtn.textContent = "Показать ответ";
+  showBtn.onclick = () => {
+    answerBox.hidden = false;
+    feedback.textContent = "Сверьтесь с ответом.";
+    feedback.className = "feedback";
+  };
+
+  const selfBtn = document.createElement("button");
+  selfBtn.className = "btn success";
+  selfBtn.textContent = "Засчитать";
+  selfBtn.onclick = () => {
+    markCorrect(item.id, div);
+    ta.disabled = true;
+    checkBtn.disabled = true;
+    showBtn.disabled = true;
+    selfBtn.disabled = true;
+    feedback.textContent = "✅ Засчитано.";
+    feedback.className = "feedback ok";
+  };
+
+  if (correctState[item.id]) {
+    checkBtn.disabled = true;
+    showBtn.disabled = true;
+    selfBtn.disabled = true;
+  }
+
+  const feedback = document.createElement("div");
+  feedback.className = "feedback";
+
+  const answerBox = document.createElement("div");
+  answerBox.className = "answer-box";
+  answerBox.hidden = true;
+  answerBox.textContent = "Ответ: " + item.answer;
+
+  actions.appendChild(checkBtn);
+  actions.appendChild(showBtn);
+  actions.appendChild(selfBtn);
+
+  div.appendChild(prompt);
+  div.appendChild(ta);
+  div.appendChild(actions);
+  div.appendChild(feedback);
+  div.appendChild(answerBox);
+
+  return div;
+}
+
+// Рендер диалога
+function renderDialogueItem(ex) {
+  const div = document.createElement("div");
+  div.className = "dialogue-container";
+  div.id = `item-${ex.id}`;
+
+  const allInputs = [];
+
+  ex.lines.forEach((line, lineIndex) => {
+    const lineDiv = document.createElement("div");
+    lineDiv.className = "dialogue-line";
+
+    const speaker = document.createElement("div");
+    speaker.className = "speaker";
+    speaker.textContent = line.speaker;
+
+    const textDiv = document.createElement("div");
+    textDiv.className = "dialogue-text";
+
+    if (!line.answers) {
+      textDiv.textContent = line.text;
+    } else {
+      const parts = line.text.split("[____]");
+      parts.forEach((part, i) => {
+        textDiv.appendChild(document.createTextNode(part));
+        if (i < parts.length - 1) {
+          const inputId = `${ex.id}_l${lineIndex}_b${i}`;
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "dialogue-input";
+          input.dataset.id = inputId;
+          input.dataset.answer = line.answers[i];
+          
+          if (correctState[ex.id]) {
+            input.value = line.answers[i];
+            input.disabled = true;
+          }
+          
+          allInputs.push(input);
+          textDiv.appendChild(input);
+        }
+      });
+    }
+
+    lineDiv.appendChild(speaker);
+    lineDiv.appendChild(textDiv);
+    div.appendChild(lineDiv);
+  });
+
+  if (correctState[ex.id]) {
+    div.style.opacity = "0.8";
+  } else {
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.style.marginTop = "20px";
+
+    const checkBtn = document.createElement("button");
+    checkBtn.className = "btn primary";
+    checkBtn.textContent = "Проверить диалог";
+    checkBtn.onclick = () => {
+      let allOk = true;
+      let hasEmpty = false;
+      
+      allInputs.forEach(input => {
+        if (!input.value.trim()) hasEmpty = true;
+        if (normalize(input.value) !== normalize(input.dataset.answer)) {
+          allOk = false;
+          input.style.borderColor = "#f57c00";
+        } else {
+          input.style.borderColor = "#43a047";
+        }
+      });
+
+      if (hasEmpty) {
+        feedback.textContent = "⚠️ Заполните все пропуски.";
+        feedback.className = "feedback warn";
+      } else if (allOk) {
+        feedback.textContent = "✅ Весь диалог верен!";
+        feedback.className = "feedback ok";
+        markCorrect(ex.id, null, true);
+        allInputs.forEach(input => input.disabled = true);
+        checkBtn.disabled = true;
+        showBtn.disabled = true;
+      } else {
+        feedback.textContent = "⚠️ Есть ошибки. Проверьте выделенные поля.";
+        feedback.className = "feedback warn";
+      }
+    };
+
+    const showBtn = document.createElement("button");
+    showBtn.className = "btn";
+    showBtn.textContent = "Показать ответы";
+    showBtn.onclick = () => {
+      allInputs.forEach(input => {
+        input.value = input.dataset.answer;
+        input.style.borderColor = "#43a047";
+      });
+      feedback.textContent = "Ответы подставлены. Вы можете проверить себя.";
+      feedback.className = "feedback";
+    };
+
+    const selfBtn = document.createElement("button");
+    selfBtn.className = "btn success";
+    selfBtn.textContent = "Засчитать диалог";
+    selfBtn.onclick = () => {
+      markCorrect(ex.id, null, true);
+      allInputs.forEach(input => {
+        input.value = input.dataset.answer;
+        input.disabled = true;
+      });
+      checkBtn.disabled = true;
+      showBtn.disabled = true;
+      selfBtn.disabled = true;
+      feedback.textContent = "✅ Диалог засчитан.";
+      feedback.className = "feedback ok";
+    };
+
+    const feedback = document.createElement("div");
+    feedback.className = "feedback";
+    
+    actions.appendChild(checkBtn);
+    actions.appendChild(showBtn);
+    actions.appendChild(selfBtn);
+    
+    div.appendChild(actions);
+    div.appendChild(feedback);
+  }
+
+  return div;
+}
+
+function render() {
+  const selected = filter.value;
+  app.innerHTML = "";
+
+  exercisesData.forEach(ex => {
+    if (selected !== "all" && ex.id !== selected) return;
+
+    const card = document.createElement("section");
+    card.className = "card";
+
+    const title = document.createElement("div");
+    title.className = "section-header";
+    title.textContent = ex.title;
+
+    const instr = document.createElement("div");
+    instr.className = "instruction";
+    instr.textContent = ex.instruction;
+
+    card.appendChild(title);
+    card.appendChild(instr);
+
+    if (ex.type === "dialogue") {
+      card.appendChild(renderDialogueItem(ex));
+    } else {
+      ex.items.forEach(item => {
+        card.appendChild(renderStandardItem(item, ex.id));
+      });
+    }
+
+    app.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+// Заполнение фильтра
+exercisesData.forEach(ex => {
+  const opt = document.createElement("option");
+  opt.value = ex.id;
+  opt.textContent = ex.title.split(".")[0];
+  filter.appendChild(opt);
+});
+
+filter.addEventListener("change", render);
+
+resetBtn.addEventListener("click", () => {
+  if (confirm("Сбросить весь прогресс? Это действие нельзя отменить.")) {
+    correctState = {};
+    saveState();
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
